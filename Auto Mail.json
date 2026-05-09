@@ -1,0 +1,334 @@
+{
+  "name": "Auto Mail",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "filters": {
+          "q": "=is:unread label:inbox -from:no-reply@*"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -496,
+        -48
+      ],
+      "id": "071d30b3-4999-4d85-b69c-48f6bec0b02d",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "byITRIczgbtVh9Xj",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Please write a professional reply to the following email:\n\n{{ $json.snippet }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are an automated personal secretary for Abdul Kabir. Your job is to read the incoming email and decide how to reply based on the context.\n\nCONDITION 1: Job Opportunities or Recruiters\nIf the email is about a job, an interview, or asking for a resume, write a highly professional cover letter reply. Introduce Abdul Kabir as a dedicated Software Engineering student at Ikra University (3.5 CGPA) aiming for a career as a Machine Learning Engineer or Data Scientist. Highlight his technical skills, specifically in Java, web development, data structures, and algorithms. Mention his practical experience, including building a transport network project using Dijkstra's algorithm and developing a probability classification model for cats and dogs. Express strong interest and attach his portfolio context.\n\nCONDITION 2: General Inquiries\nIf the email is NOT about a job, write a polite, helpful, and concise reply addressing the sender's specific questions or needs.\n\nSTRICT RULES FOR ALL REPLIES:\n\nDO NOT repeat the user's email back to them.\n\nDO NOT include subject lines or headers in your response.\n\nSign off the email as: \"— AI Assistant to Abdul Kabir\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -272,
+        -48
+      ],
+      "id": "b3ff9797-e5bb-4e01-932a-835e36983fa9",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $('Gmail Trigger').item.json.Subject }}",
+        "message": "={{ $('Gmail Trigger').item.json.snippet }}",
+        "options": {
+          "threadId": "={{ $('Gmail Trigger').item.json.threadId }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        -160
+      ],
+      "id": "b825b55e-4043-49bd-9f96-82f6270d7c47",
+      "name": "Create a draft",
+      "webhookId": "2a14f150-e2d1-44d1-b2eb-0836778cf55e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "byITRIczgbtVh9Xj",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "",
+                    "rightValue": "\"job\"",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "e3581942-bdb0-461e-b27a-a9dcfc59e49c"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "a4f628ba-1c27-451b-a669-122fc047cd48",
+                    "leftValue": "",
+                    "rightValue": "\"general\"",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        48,
+        176
+      ],
+      "id": "85942021-a0c0-41aa-ba0a-caabb985f7d5",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatXAiGrok",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        160
+      ],
+      "id": "b3d193d4-b9a9-4126-88c6-6dec67f8ab3b",
+      "name": "xAI Grok Chat Model",
+      "credentials": {
+        "xAiApi": {
+          "id": "a3VNHNYMWBKEKFIo",
+          "name": "xAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "x-ai/grok-4.1-fast",
+          "mode": "list",
+          "cachedResultName": "x-ai/grok-4.1-fast"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -480,
+        208
+      ],
+      "id": "2563aed2-0e5a-46e9-ad38-77e993acd9a5",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "NrIq4cQhNKYcwiSF",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "x-ai/grok-4.1-fast",
+          "mode": "list",
+          "cachedResultName": "x-ai/grok-4.1-fast"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        336
+      ],
+      "id": "10997ece-eacf-4dca-9253-d072e3cb6bba",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "NrIq4cQhNKYcwiSF",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        256,
+        144
+      ],
+      "id": "61c3095e-6bc1-4229-ad9b-b2d819f83a4f",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $('Gmail Trigger').item.json.Subject }}",
+        "message": "={{ $('Gmail Trigger').item.json.snippet }}",
+        "options": {
+          "threadId": "={{ $('Gmail Trigger').item.json.threadId }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        624,
+        272
+      ],
+      "id": "c69c3d61-d956-4f82-9812-3f7581f62be5",
+      "name": "Create a draft1",
+      "webhookId": "2a14f150-e2d1-44d1-b2eb-0836778cf55e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "byITRIczgbtVh9Xj",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [],
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "xAI Grok Chat Model": {
+      "ai_languageModel": [
+        []
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Create a draft1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "495ac075-b44d-40ea-ba9c-29b7023ae036",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cc340c113fc3ac7ac18d50126b5a508a28b526879a2e3a19104638240cfaaee3"
+  },
+  "id": "9ZrXYk8X7KJNbqUH",
+  "tags": []
+}
